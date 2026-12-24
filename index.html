@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ملصقات NAZDAR BRAND</title>
+<meta name="claude:search" content="صانع ملصقات شحن 100×100 ملم لمتجر NAZDAR BRAND. تُدخل بيانات الطلبات وتحفظها وتنزّلها كملف PDF للطابعة الحرارية. shipping label maker.">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef0f2;--card:#fff;--ink:#14181d;--line:#c4cad1;--btn:#14181d;--on:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#14181d;--card:#1f252c;--ink:#f1f3f5;--line:#454e59;--btn:#f1f3f5;--on:#14181d}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#14181d;--card:#1f252c;--ink:#f1f3f5;--line:#454e59;--btn:#f1f3f5;--on:#14181d}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.6 Cairo,Tahoma,sans-serif}
+main{max-width:480px;margin:auto;padding:16px}
+h1{font-size:24px;font-weight:900;margin:0 0 12px}h2{font-size:18px;margin:24px 0 8px}
+label{display:block;margin-bottom:8px;font-weight:700}
+input,textarea{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+button{font:700 16px Cairo,Tahoma,sans-serif;padding:10px 14px;border-radius:6px;border:1px solid var(--btn);background:transparent;color:var(--ink)}
+.main{width:100%;background:var(--btn);color:var(--on);margin-top:8px}
+canvas{width:100%;height:auto;background:#fff;border:1px solid var(--line)}
+li{display:flex;gap:8px;align-items:center;background:var(--card);border-radius:6px;padding:8px;margin-bottom:6px}
+li span{flex:1;min-width:0;overflow-wrap:anywhere}li button{padding:4px 10px;font-size:14px}
+ul{list-style:none;padding:0}
+</style>
+</head>
+<body>
+<main>
+<h1>ملصقات NAZDAR BRAND</h1>
+<form id="f"></form>
+<p id="msg" role="status"></p>
+<h2>معاينة الملصق</h2>
+<canvas id="pv" width="800" height="800"></canvas>
+<h2 id="count"></h2>
+<ul id="list"></ul>
+<button class="main" id="pdf">تنزيل PDF لكل الطلبات</button>
+<button class="main" id="clear">مسح كل الطلبات</button>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+const F=[['name','اسم الزبون'],['phone','رقم الهاتف'],['gov','المحافظة'],['area','المنطقة'],['qty','عدد القطع'],['price','السعر الكلي مع التوصيل'],['notes','ملاحظات']];
+const $=id=>document.getElementById(id), f=$('f');
+let orders=[],edit=-1;
+try{orders=JSON.parse(localStorage.getItem('nz'))||[]}catch(e){}
+for(const [k,t] of F){
+  const l=document.createElement('label');l.textContent=t;
+  const i=document.createElement(k==='notes'?'textarea':'input');i.name=k;
+  if(k==='phone')i.type='tel';
+  if(k==='qty'||k==='price')i.inputMode='numeric';
+  l.append(i);f.append(l);
+}
+const add=document.createElement('button');add.className='main';add.textContent='إضافة الطلب';f.append(add);
+const data=()=>Object.fromEntries(F.map(([k])=>[k,f.elements[k].value.trim()]));
+function money(v){
+  const n=v.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[,٬\s]/g,'');
+  return /^\d+$/.test(n)?Number(n).toLocaleString('en-US')+' د.ع':v;
+}
+function wrap(c,text,max){
+  const out=[];let line='';
+  for(const w of text.split(/\s+/)){
+    const t=line?line+' '+w:w;
+    if(line&&c.measureText(t).width>max){out.push(line);line=w}else line=t;
+  }
+  out.push(line);return out;
+}
+function draw(cv,o){
+  const c=cv.getContext('2d'),font=(s,w=700)=>c.font=`${w} ${s}px Cairo,Tahoma,sans-serif`;
+  c.fillStyle='#fff';c.fillRect(0,0,800,800);
+  c.fillStyle='#000';c.fillRect(16,16,768,104);
+  c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';c.direction='rtl';
+  let hs=46;
+  const header='توصيل NAZDAR (VIP)';
+  do{font(hs,900)}while(c.measureText(header).width>736&&--hs>24);
+  c.fillText(header,400,70,736);
+  c.strokeStyle=c.fillStyle='#000';c.lineWidth=3;c.strokeRect(16,16,768,768);
+  c.direction='rtl';c.textAlign='right';
+  let y=120;
+  F.forEach(([k,t],n)=>{
+    const h=k==='notes'?784-y:82;
+    let v=o[k]||'';
+    if(k==='price')v=money(v);
+    if(k==='phone'&&v)v='\u2066'+v+'\u2069';
+    const mid=y+(k==='notes'?36:h/2);
+    font(30);const label=`${n+1}- ${t}: `;c.fillText(label,768,mid);
+    const x=768-c.measureText(label).width-8,max=x-32;
+    if(k==='notes'){
+      let s=32,lines;
+      do{font(s);lines=wrap(c,v,736)}while((lines.length*s*1.4>h-72||lines.some(q=>c.measureText(q).width>736))&&--s>14);
+      lines.forEach((q,i)=>c.fillText(q,768,y+86+i*s*1.4,736));
+    }else{
+      let s=k==='price'?44:38;
+      do{font(s,900)}while(c.measureText(v).width>max&&--s>20);
+      c.fillText(v,x,mid,max);
+      c.beginPath();c.moveTo(16,y+h);c.lineTo(784,y+h);c.stroke();
+    }
+    y+=h;
+  });
+}
+const preview=()=>draw($('pv'),data());
+function save(){try{localStorage.setItem('nz',JSON.stringify(orders))}catch(e){$('msg').textContent='تعذّر حفظ الطلبات على هذا الجهاز، نزّل الملف قبل إغلاق الصفحة.'}}
+function render(){
+  $('count').textContent=`الطلبات المحفوظة: ${orders.length}`;
+  $('list').replaceChildren(...orders.map((o,i)=>{
+    const li=document.createElement('li'),s=document.createElement('span');
+    s.textContent=`${o.name||'بدون اسم'}، ${o.gov}`;li.append(s);
+    for(const [t,fn] of [['تعديل',()=>{edit=i;F.forEach(([k])=>f.elements[k].value=o[k]);add.textContent='حفظ التعديل';preview();f.scrollIntoView()}],['حذف',()=>{orders.splice(i,1);reset();save();render()}]]){
+      const b=document.createElement('button');b.textContent=t;b.onclick=fn;li.append(b);
+    }
+    return li;
+  }));
+}
+function reset(){f.reset();edit=-1;add.textContent='إضافة الطلب';preview()}
+f.oninput=preview;
+f.onsubmit=e=>{
+  e.preventDefault();const o=data();
+  if(!o.name||!o.phone){$('msg').textContent='اكتب اسم الزبون ورقم الهاتف أولاً.';return}
+  if(edit<0)orders.push(o);else orders[edit]=o;
+  $('msg').textContent='تم حفظ الطلب.';reset();save();render();
+};
+let armed=false;
+$('clear').onclick=e=>{
+  if(!armed){armed=true;e.target.textContent='اضغط مرة ثانية لتأكيد المسح';setTimeout(()=>{armed=false;e.target.textContent='مسح كل الطلبات'},3000);return}
+  orders=[];armed=false;e.target.textContent='مسح كل الطلبات';reset();save();render();
+};
+const dl=window.claude?window.claude.use('downloads'):Promise.resolve(null);
+$('pdf').onclick=async()=>{
+  const m=$('msg'),say=t=>{m.textContent=t;m.scrollIntoView({block:'center'})};
+  if(!orders.length)return say('أضف طلباً واحداً على الأقل.');
+  try{
+    say('جارٍ تجهيز الملف…');
+    await document.fonts.load('900 30px Cairo','اNa');await document.fonts.load('700 30px Cairo','اNa');
+    const doc=new jspdf.jsPDF({unit:'mm',format:[100,100],compress:true}),cv=document.createElement('canvas');
+    cv.width=cv.height=800;
+    orders.forEach((o,i)=>{if(i)doc.addPage([100,100]);draw(cv,o);doc.addImage(cv,'PNG',0,0,100,100,'p'+i,'FAST')});
+    const d=await dl;
+    if(d)await d.save({filename:'nazdar-orders.pdf',data:doc.output('blob')});else doc.save('nazdar-orders.pdf');
+    say('تم تجهيز الملف.');
+  }catch(e){say('لم يتم تنزيل الملف. حاول مرة أخرى.')}
+};
+render();preview();
+document.fonts.load('900 30px Cairo','اNa').then(preview,preview);
+</script>
+</body>
+</html>
